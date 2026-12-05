@@ -112,6 +112,10 @@ h1{font-size:clamp(30px,5vw,46px)}
 .pop{position:absolute;z-index:5;display:flex;flex-direction:column;gap:6px;max-width:min(320px,90%);padding:8px 10px;border:3px solid var(--dark);border-radius:14px;background:var(--paper);color:var(--dark);font:700 14px/1.3 "Be Vietnam Pro",sans-serif;box-shadow:0 4px 0 var(--dark)}
 .pop[hidden],.mus[hidden],#musC[hidden]{display:none}
 .pop>div{display:flex;gap:6px;flex-wrap:wrap}
+.gdlg{position:absolute;left:50%;top:50%;z-index:6;transform:translate(-50%,-50%);width:min(340px,calc(100% - 24px));display:flex;flex-direction:column;gap:10px;padding:14px;border:3px solid var(--dark);border-radius:16px;background:var(--paper);color:var(--dark);box-shadow:0 5px 0 var(--dark);font:800 17px/1.2 "Baloo 2",sans-serif}
+.gdlg[hidden]{display:none}
+.gdlg input{height:46px;padding:0 12px;border:3px solid var(--dark);border-radius:12px;background:#fff;font:800 19px/1 "Baloo 2",sans-serif}
+.gdlg .opts{display:flex;flex-wrap:wrap;gap:6px}.gdlg .cs{width:40px;height:40px}
 .mus{position:absolute;right:10px;top:10px;bottom:10px;z-index:5;width:min(460px,calc(100% - 20px));overflow:auto;padding:12px 14px;border:3px solid var(--dark);border-radius:16px;background:var(--paper);color:var(--dark);font-size:14px}
 .mus .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 20px/1.1 "Baloo 2",sans-serif}
 .mus .mnote{margin:6px 0;color:#5a4a3a;font-size:13px}
@@ -174,6 +178,12 @@ h1{font-size:clamp(30px,5vw,46px)}
     <button class="hw" id="musClr" type="button">Xóa hết nốt</button>
    </div>
   </div>
+  <form class="gdlg" id="gdlg" hidden autocomplete="off">
+   <b id="gdT">Viết gì trước lều?</b>
+   <label class="vh" for="gdI">Dòng chữ</label><input id="gdI" maxlength="18" placeholder="Tối đa 18 ký tự" enterkeyhint="done">
+   <div class="opts" id="gdC" role="group" aria-label="Màu sơn"></div>
+   <div class="acb"><button class="pb" type="submit">Phun sơn</button><button class="pb alt" type="button" id="gdX">Hủy</button></div>
+  </form>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
  </div>
  <div class="tray" id="tray">
@@ -260,7 +270,7 @@ kbd{padding:0 6px;border:1px solid var(--line);border-radius:6px;font:600 14px/1
   <li>Đồ được lưu lại. Ai ghé cũng chạm vào được để nghe tiếng và xem hiệu ứng, ngồi lên ghế gỗ, và bấm Thích.</li>
  </ul></div>
  <div><h2>Trêu nhau</h2><ul>
-  <li>Chạm vào lều người khác để <b>Đập lều</b> (lều sập 1 phút, mỗi người 5 phút được đập một lần) hoặc <b>Vẽ bậy</b>. Chạm vào lều mình để dựng lại hay lau vết vẽ.</li>
+  <li>Chạm vào lều người khác để <b>Đập lều</b> (lều sập 1 phút, mỗi người 5 phút được đập một lần) hoặc <b>Viết sơn</b>: gõ một câu, chọn màu, chữ được phun lên bãi cỏ trước lều. Chạm vào lều mình để dựng lại hay lau vết sơn.</li>
   <li>Đặt <b>Totem bảo vệ</b> trong lãnh địa: nó chặn được 1 lần bị phá, rồi cần 10 phút để hồi.</li>
   <li>Chạm vào một người chơi để <b>ném cà chua</b>. Bấm <b>Vỏ chuối</b> để thả xuống đất, ai giẫm phải sẽ trượt ngã.</li>
   <li>Mỗi lều có nhạc riêng: trong lúc Xây dựng, bấm <b>Nhạc lều</b> để chọn nhạc mẫu hoặc tự soạn. Về đến lều sẽ không còn nghe tiếng lửa trại.</li>
@@ -276,7 +286,7 @@ kbd{padding:0 6px;border:1px solid var(--line);border-radius:6px;font:600 14px/1
 <script>
 /* Firebase config: paste the project's firebaseConfig here */
 window.FB_CONFIG = {"apiKey": "AIzaSyBelPgVrHQmbLtR_xb7ztXE4vaO5wxbkcw", "authDomain": "tribe-v-8502d.firebaseapp.com", "databaseURL": "https://tribe-v-8502d-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "tribe-v-8502d", "storageBucket": "tribe-v-8502d.firebasestorage.app", "messagingSenderId": "371594684187", "appId": "1:371594684187:web:fa87cd217f69c6a55e55be"};
-window.GAME_VERSION = "8";
+window.GAME_VERSION = "9";
 /* bridge: the game asks claude.use("user"|"db"|"room"); Firebase answers below */
 (()=>{let done;const ready=new Promise(r=>done=r);window.__fbDone=v=>done(v);setTimeout(()=>done(null),15000);
   window.claude={use:name=>ready.then(api=>api&&api[name]||null)}})();
@@ -791,7 +801,7 @@ function paintPlace(){
   const P=build||!joined||!$('gate').hidden?null:plotAt(me.x,me.z);let t='',a=null,b=null;
   if(P){const o=OWN[P.k];
     if(!o){t='Lều trống';if(myPlotK()==null){if(!db)t+=' · chưa kết nối được kho dữ liệu';else if(dbState!=='ok')t+=' · đang tải…';else if(!uid||canW===false)t+=' · chưa lưu được, thử tải lại trang';else a=['Nhận lều này','claim']}}
-    else if(o.id===uid){const n=likesOf(uid),st=TSTATE.get(uid);t='Lãnh địa của bạn'+(n?' · '+n+' thích':'');a=isDown(uid)?['Dựng lại lều','fix']:['Xây dựng','build'];if(st&&st.graf.length)b=['Lau vết vẽ','clean']}
+    else if(o.id===uid){const n=likesOf(uid),st=TSTATE.get(uid);t='Lãnh địa của bạn'+(n?' · '+n+' thích':'');a=isDown(uid)?['Dựng lại lều','fix']:['Xây dựng','build'];if(st&&st.graf.length)b=['Lau vết sơn','clean']}
     else{const n=likesOf(o.id);t='Lãnh địa của '+o.n+(n?' · '+n+' thích':'');if(canWrite())a=[iLike(o.id)?'Đã thích':'Thích',iLike(o.id)?'unlike':'like'];if(isOwn&&db)b=[kickArm&&Date.now()-kickArm<3000?'Bấm lần nữa':'Gỡ lều','kick']}}
   const sig=JSON.stringify([t,a,b,P&&P.k]);if(sig===placeSig)return;placeSig=sig;PLACE_P=P;
   const el=$('place');if(!t){el.hidden=true;return}el.hidden=false;$('plT').textContent=t;
@@ -874,7 +884,7 @@ function poke(it,remote){POKE.set(it.key,{t0:nowT});campDirty=true;sfxAt(ITEM[it
 function doAct(a){
   if(a.t==='npc'){if(Math.hypot(a.n.x-me.x,a.n.z-me.z)<3.6){me.a=Math.atan2(a.n.x-me.x,a.n.z-me.z);npcSay(a.n)}}
   else if(a.t==='poke'){const it=ITEMPOS.find(i=>i.key===a.key);if(it&&Math.hypot(it.x-me.x,it.z-me.z)<3.6){me.a=Math.atan2(it.x-me.x,it.z-me.z);poke(it)}}
-  else if(a.t==='smash'||a.t==='graf'){const c=CAMPS.get(a.c.id);if(c&&c.p!=null&&Math.hypot(a.x-me.x,a.z-me.z)<3.6){const w=toW(PL[c.p],0,TZ);me.a=Math.atan2(w[0]-me.x,w[1]-me.z);prankOn(c,a.t==='smash'?'s':'g')}}
+  else if(a.t==='smash'||a.t==='graf'){const c=CAMPS.get(a.c.id);if(c&&c.p!=null&&Math.hypot(a.x-me.x,a.z-me.z)<3.6){const w=toW(PL[c.p],0,TZ);me.a=Math.atan2(w[0]-me.x,w[1]-me.z);prankOn(c,a.t==='smash'?'s':'g',a)}}
   else if(a.t==='sit'){if(Math.hypot(a.x-me.x,a.z-me.z)<1){me.x=a.x;me.z=a.z;me.a=a.a;me.tgt=null;setEmote('bench');sendMe(nowT,true)}}}
 function goAct(a){const d=Math.hypot(a.x-me.x,a.z-me.z);if(d<3.2){doAct(a);return}const k=2/d;walkTo(a.x+(me.x-a.x)*k,a.z+(me.z-a.z)*k);me.act=a}
 
@@ -939,18 +949,18 @@ const SMASH_CD=300000,GRAF_CD=120000,SHIELD_CD=600000,COLLAPSE_MS=60000,TOM_CD=2
 const PAINT=['#ff2fa3','#1f6fd1','#7a2fd1','#ff7b00','#111111','#19a974'];
 let PRANKS=new Map(),TSTATE=new Map(),tsSig='',myPr=null,prWriting=false,prDirty=false,prInit=false,myPeer=null,lastTom=0,lastBan=0,banI=0,myBan=null,thI=0,slI=0,builtDown='';
 const PROJ=[],SPLAT=new Map(),BANS=new Map(),EATEN=new Set(),SHIELDS=[],FX=[],seenEv=new Set();
-function validPr(d){const o={};if(!d||typeof d!=='object')return o;let n=0;for(const k in d){if(++n>40)break;const v=d[k];if(!v||typeof v!=='object'||k.length>200)continue;const e={};if(Number.isFinite(v.s))e.s=v.s;if(Number.isFinite(v.g)){e.g=v.g;e.gk=Number.isInteger(v.gk)?((v.gk%5)+5)%5:0}o[k]=e}return o}
+function validPr(d){const o={};if(!d||typeof d!=='object')return o;let n=0;for(const k in d){if(++n>40)break;const v=d[k];if(!v||typeof v!=='object'||k.length>200)continue;const e={};if(Number.isFinite(v.s))e.s=v.s;if(Number.isFinite(v.g)){e.g=v.g;e.gk=Number.isInteger(v.gk)?((v.gk%6)+6)%6:0;if(typeof v.gt==='string')e.gt=cleanText(v.gt).slice(0,18)}o[k]=e}return o}
 function startPranks(){try{db.collection('pranks').onSnapshot(onPranks,()=>{})}catch(e){}}
 function onPranks(s){const M=new Map();for(const d of s.docs){if(d.exists)M.set(d.id,validPr(d.data()))}
   if(uid){if(myPr&&(prDirty||prWriting))M.set(uid,myPr);else myPr=M.get(uid)||null}PRANKS=M;evalAll()}
 function evalTarget(c){const sh=c.items.some(i=>i[0]==='sh'),ev=[];
-  for(const [a,m] of PRANKS){if(a===c.id)continue;const e=m[c.id];if(!e)continue;if(e.s)ev.push({t:e.s,k:'s',by:a});if(e.g)ev.push({t:e.g,k:'g',gk:e.gk,by:a})}
+  for(const [a,m] of PRANKS){if(a===c.id)continue;const e=m[c.id];if(!e)continue;if(e.s)ev.push({t:e.s,k:'s',by:a});if(e.g)ev.push({t:e.g,k:'g',gk:e.gk,gt:e.gt,by:a})}
   ev.sort((x,y)=>x.t-y.t);let lb=-1e15;const st={smash:0,smashBy:null,graf:[],blocks:[],lastBlock:lb,shield:sh};
   for(const e of ev){if(sh&&e.t-lb>=SHIELD_CD){lb=e.t;st.blocks.push(e);continue}
     if(e.k==='s'){if(e.t>(c.fx||0)&&e.t>st.smash){st.smash=e.t;st.smashBy=e.by}}else if(e.t>(c.cl||0))st.graf.push(e)}
   st.lastBlock=lb;return st}
 function evalAll(){const T=new Map();for(const c of CAMPS.values())if(c.p!=null)T.set(c.id,evalTarget(c));TSTATE=T;
-  const sig=JSON.stringify([...T].map(([k,v])=>[k,v.smash,v.graf.map(g=>g.by+g.gk+g.t)]));if(sig!==tsSig){tsSig=sig;campDirty=true;placeSig=''}
+  const sig=JSON.stringify([...T].map(([k,v])=>[k,v.smash,v.graf.map(g=>g.by+g.gk+g.t+(g.gt||''))]));if(sig!==tsSig){tsSig=sig;campDirty=true;placeSig=''}
   notifyPr()}
 function nameOf(id){if(id===uid)return LOOK.n;for(const q of PS.values())if(q.uid===id)return q.n;const c=CAMPS.get(id);return c?c.n:'Ai đó'}
 function notifyPr(){const now=Date.now();
@@ -960,7 +970,7 @@ function notifyPr(){const now=Date.now();
       if(!prInit||now-e.t>10000)continue;const who=nameOf(e.by),whose=tid===uid?'bạn':c.n;
       if(e.blk){FX.push({k:'shield',x:w[0],z:w[1],t0:nowT});sfxAt('shield',w[0],w[1]);if(e.by===uid)toast('Totem bảo vệ của '+c.n+' đã chặn bạn!');else if(tid===uid)toast('Totem bảo vệ vừa chặn '+who+'!')}
       else if(e.k==='s'){FX.push({k:'dust',x:w[0],z:w[1],t0:nowT});sfxAt('smash',w[0],w[1]);logLine('',who+' đã đập lều của '+whose,'sys');if(tid===uid)toast(who+' vừa đập lều bạn! Bấm vào lều để dựng lại.',5000)}
-      else{sfxAt('spray',w[0],w[1]);logLine('',who+' đã vẽ bậy lên lều của '+whose,'sys');if(tid===uid)toast(who+' vừa vẽ bậy lên lều bạn!',4500)}}}
+      else{sfxAt('spray',w[0],w[1]);const q='“'+(e.gt||'')+'”';logLine('',who+' đã viết sơn trước lều của '+whose+': '+q,'sys');if(tid===uid)toast(who+' vừa viết sơn trước lều bạn: '+q,5000)}}}
   prInit=true}
 function prSave(){if(!canWrite()||!myPr)return;prDirty=true;if(!prWriting)prFlush()}
 function prFlush(){if(!prDirty||!myPr)return;prWriting=true;prDirty=false;
@@ -968,14 +978,14 @@ function prFlush(){if(!prDirty||!myPr)return;prWriting=true;prDirty=false;
     if(e&&e.code==='invalid_argument')toast('Chưa trêu được: chủ làng cần cập nhật luật Firebase.',5200);else{prDirty=true;setTimeout(prFlush,1500)}})}
 function myLast(k){let m=0;if(myPr)for(const t in myPr){const v=myPr[t][k]||0;if(v>m)m=v}return m}
 function isDown(id){const st=TSTATE.get(id);return !!st&&st.smash>0&&Date.now()-st.smash<COLLAPSE_MS}
-function prankOn(c,k){if(!canWrite()){toast('Chưa kết nối được kho dữ liệu của làng.');return}
+function prankOn(c,k,x){if(!canWrite()){toast('Chưa kết nối được kho dữ liệu của làng.');return}
   const cd=k==='s'?SMASH_CD:GRAF_CD,left=cd-(Date.now()-myLast(k));
   if(left>0){toast((k==='s'?'Búa còn mỏi':'Hết sơn')+', chờ '+(left>60000?Math.ceil(left/60000)+' phút':Math.ceil(left/1000)+' giây')+' nữa nhé.');return}
   if(k==='s'&&isDown(c.id)){toast('Lều này vừa bị đập rồi!');return}
   setEmote(k==='s'?'smash':'spray');const tid=c.id;
-  setTimeout(()=>{if(!myPr)myPr={};const e=myPr[tid]||(myPr[tid]={});if(k==='s')e.s=Date.now();else{e.g=Date.now();e.gk=Math.random()*5|0}PRANKS.set(uid,myPr);evalAll();prSave()},k==='s'?1000:700)}
+  setTimeout(()=>{if(!myPr)myPr={};const e=myPr[tid]||(myPr[tid]={});if(k==='s')e.s=Date.now();else{e.g=Date.now();e.gt=x&&x.text||'';e.gk=x&&Number.isInteger(x.col)?x.col:0}PRANKS.set(uid,myPr);evalAll();prSave()},k==='s'?1000:700)}
 function fixTent(){const d=myDoc;if(!d||d.p==null)return;d.fx=Date.now();CAMPS.set(uid,d);evalAll();saveSoon();const w=toW(PL[d.p],0,TZ);sfxAt('rebuild',w[0],w[1]);toast('Lều đã dựng lại!')}
-function cleanTent(){const d=myDoc;if(!d||d.p==null)return;d.cl=Date.now();CAMPS.set(uid,d);evalAll();saveSoon();const w=toW(PL[d.p],0,TZ);sfxAt('rustle',w[0],w[1]);toast('Đã lau sạch lều.')}
+function cleanTent(){const d=myDoc;if(!d||d.p==null)return;d.cl=Date.now();CAMPS.set(uid,d);evalAll();saveSoon();const w=toW(PL[d.p],0,TZ);sfxAt('rustle',w[0],w[1]);toast('Đã lau sạch vết sơn.')}
 function collapseTick(){const k=[...TSTATE].filter(([id])=>isDown(id)).map(([id])=>id).join(',');if(k!==builtDown){builtDown=k;campDirty=true;placeSig=''}}
 function throwTom(q,peer){const now=Date.now();if(now-lastTom<TOM_CD){toast('Đợi chút đã!');return}if(Math.hypot(q.x-me.x,q.z-me.z)>14){toast('Xa quá, lại gần hơn nhé.');return}
   lastTom=now;me.a=Math.atan2(q.x-me.x,q.z-me.z);setEmote('throw');PROJ.push({to:peer,x0:me.x,z0:me.z,t0:nowT,from:null});sfxAt('pop',me.x,me.z);
@@ -995,19 +1005,30 @@ function prPeer(peer,q,pr,fresh){
   if(fresh||q.thI===undefined){q.thI=th?th.i:null;q.slI=sl?sl.i:null;if(sl)EATEN.add(sl.k);return}
   if(th&&th.i!==q.thI){PROJ.push({to:th.to,x0:q.x,z0:q.z,t0:nowT,from:q.n});q.thI=th.i}
   if(sl&&sl.i!==q.slI){EATEN.add(sl.k);sfxAt('slip',q.x,q.z);if(myPeer&&sl.k.startsWith(myPeer+':')){toast(q.n+' vừa giẫm vỏ chuối của bạn!');logLine('',q.n+' trượt vỏ chuối của '+LOOK.n,'sys');myBan=null;for(const [k,b] of BANS)if(b.mine)BANS.delete(k);if(room)room.presence({bn:null}).catch(()=>{})}q.slI=sl.i}}
-function grafM(m,k,col){const D=(x,y,r)=>part(m,G.sl,x,y,0,r,r,.012,col);
-  if(k===0){for(let i=0;i<12;i++){const a=i/12*6.283;D(Math.cos(a)*.17,Math.sin(a)*.17,.022)}D(-.06,.05,.028);D(.06,.05,.028);for(let i=-2;i<=2;i++)D(i*.04,-.05-.025*(1-Math.abs(i)/2),.02)}
-  else if(k===1){for(const sd of [-1,1]){part(m,G.sl,sd*.09,0,0,.1,.035,.012,col,0,sd*.35);D(sd*.19,.04,.025)}}
-  else if(k===2){D(-.05,.04,.065);D(.05,.04,.065);part(m,G.box,0,-.02,0,.1,.1,.012,col,0,Math.PI/4)}
-  else if(k===3){part(m,G.box,0,0,0,.3,.045,.012,col,0,.785);part(m,G.box,0,0,0,.3,.045,.012,col,0,-.785)}
-  else{for(let i=0;i<14;i++){const a=i*.75,r=.02+i*.012;D(Math.cos(a)*r,Math.sin(a)*r,.018)}}}
+const GRAFC=new Map();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{GRAFC.clear();campDirty=true});
+function rasterText(t){if(GRAFC.has(t))return GRAFC.get(t);const fs=22,H=34,pad=4,cv2=document.createElement('canvas'),x=cv2.getContext('2d'),F='800 '+fs+'px "Baloo 2",system-ui,sans-serif';
+  x.font=F;const W=Math.max(8,Math.ceil(x.measureText(t).width)+pad*2);cv2.width=W;cv2.height=H;
+  const scan=()=>{const d=x.getImageData(0,0,W,H).data,runs=[];for(let r=0;r<H;r++){let s=-1;for(let i=0;i<=W;i++){const on=i<W&&d[(r*W+i)*4+3]>110;if(on&&s<0)s=i;else if(!on&&s>=0){runs.push([r,s,i]);s=-1}}}return runs};
+  const draw=st=>{x.clearRect(0,0,W,H);x.font=F;x.textBaseline='middle';x.fillStyle=x.strokeStyle='#fff';x.lineJoin='round';x.lineWidth=5;if(st)x.strokeText(t,pad,H/2+1);x.fillText(t,pad,H/2+1)};
+  draw(0);const runs=scan();draw(1);const oruns=scan();const o={W,H,runs,oruns};GRAFC.set(t,o);return o}
+function drawGraffiti(P,o,st){const tw=toW(P,0,TZ);let d=isDown(o.id)?2.3:1.9;
+  st.graf.filter(g=>g.gt).slice(-2).reverse().forEach((g,i)=>{const R=rasterText(g.gt),p=Math.min(.065,6/R.W),h=R.H*p,cx=tw[0]+(d+h/2)*SIN,cz=tw[1]+(d+h/2)*COS,y=.07+i*.003;d+=h+.15;
+    const lay=(runs,col,yy,ex)=>{for(const [r,s,e] of runs){const u=((s+e)/2-R.W/2)*p,v=(R.H/2-r)*p;part(T(cx+u*COS-v*SIN,yy,cz-u*SIN-v*COS),G.box,0,0,0,(e-s)*p+ex,.006,p*1.12,col,0,0,YAW)}};
+    lay(R.oruns,hx('#fff6dc',.9),y,p*.1);lay(R.runs,hx(PAINT[g.gk%PAINT.length],.96),y+.004,p*.15)})}
 function drawTent(P,o,tb){const st=TSTATE.get(o.id),down=isDown(o.id);
   if(down){const fb=mul(mul(tb,Rx(.12)),S(1.25,.2,1.25));if(o.t==='hut')hutM(fb,o.c);else if(o.t==='yurt')yurtM(fb,o.c);else teepeeM(fb,o.c);
-    for(const [x,z,r] of [[-.9,.7,.4],[1,.3,-.7],[.2,-1.1,1.3],[-1.2,-.6,2.2]])part(tb,G.cl,x,.05,z,.05,1.5,.05,'#7a4a2a',Math.PI/2,0,r);return}
-  if(o.t==='hut')hutM(tb,o.c);else if(o.t==='yurt')yurtM(tb,o.c);else teepeeM(tb,o.c);
-  if(!st)return;const A={teepee:[1.15,.93,-.45],hut:[.78,1.21,0],yurt:[.6,1.36,0]}[o.t]||[1.15,.93,-.45],ang=[-.55,.55,-1.05,1.05,0];
-  st.graf.slice(-5).forEach((g,i)=>{const att=CAMPS.get(g.by),col=att&&att.c?att.c:PAINT[(g.by.charCodeAt(0)+g.gk)%PAINT.length];
-    grafM(mul(mul(mul(tb,Ry(ang[i])),T(0,A[0],A[1]+.03)),Rx(A[2])),g.gk,col)})}
+    for(const [x,z,r] of [[-.9,.7,.4],[1,.3,-.7],[.2,-1.1,1.3],[-1.2,-.6,2.2]])part(tb,G.cl,x,.05,z,.05,1.5,.05,'#7a4a2a',Math.PI/2,0,r)}
+  else if(o.t==='hut')hutM(tb,o.c);else if(o.t==='yurt')yurtM(tb,o.c);else teepeeM(tb,o.c);
+  if(st)drawGraffiti(P,o,st)}
+let grafSel=0,grafTarget=null;
+function openGraf(o,w){if(!canWrite()){toast('Chưa kết nối được kho dữ liệu của làng.');return}const left=GRAF_CD-(Date.now()-myLast('g'));
+  if(left>0){toast('Hết sơn, chờ '+(left>60000?Math.ceil(left/60000)+' phút':Math.ceil(left/1000)+' giây')+' nữa nhé.');return}
+  grafTarget={o,w};$('gdT').textContent='Viết gì trước lều của '+o.n+'?';$('gdI').value='';$('gdlg').hidden=false;paintGd();if(matchMedia('(pointer:fine)').matches)$('gdI').focus()}
+function paintGd(){for(const b of $('gdC').children)b.setAttribute('aria-pressed',String(+b.dataset.v===grafSel));$('gdI').style.color=PAINT[grafSel]}
+function buildGd(){['Hồng','Xanh dương','Tím','Cam','Đen','Xanh lá'].forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.className='cs';b.dataset.v=i;b.style.background=PAINT[i];b.setAttribute('aria-label','Sơn màu '+n);b.addEventListener('click',()=>{grafSel=i;paintGd()});$('gdC').append(b)});
+  $('gdlg').addEventListener('submit',e=>{e.preventDefault();const t=cleanText($('gdI').value).slice(0,18);if(!t){$('gdI').focus();return}$('gdlg').hidden=true;const g=grafTarget;grafTarget=null;if(g)goAct({t:'graf',c:g.o,x:g.w[0],z:g.w[1],text:t,col:grafSel})});
+  $('gdX').addEventListener('click',()=>{$('gdlg').hidden=true;grafTarget=null})}
 function pranksDyn(tm){
   for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i],tg=p.to===myPeer?me:PS.get(p.to);if(!tg){PROJ.splice(i,1);continue}const k=(tm-p.t0)/.55;
     if(k>=1){PROJ.splice(i,1);SPLAT.set(p.to,tm);FX.push({k:'splash',x:tg.x,z:tg.z,t0:tm});sfxAt('splat',tg.x,tg.z);if(p.to===myPeer)toast((p.from||'Ai đó')+' ném cà chua trúng bạn! Bẹp!');continue}
@@ -1026,9 +1047,9 @@ function showPop(cx,cy,title,acts){const b=$('view').getBoundingClientRect(),el=
 function hidePop(){$('pop').hidden=true}
 function tentPop(P,cx,cy){const o=OWN[P.k],w=toW(P,0,.6),go=()=>{walkTo(w[0],w[1]);me.act=null};if(!o){go();return}
   const st=TSTATE.get(o.id)||{graf:[]},down=isDown(o.id);
-  if(o.id===uid){const acts=[];if(down)acts.push(['Dựng lại lều',fixTent]);if(st.graf.length)acts.push(['Lau vết vẽ',cleanTent]);acts.push(['Xây dựng',()=>setBuild(true)],['Đi tới',go,'alt']);showPop(cx,cy,'Lều của bạn',acts);return}
+  if(o.id===uid){const acts=[];if(down)acts.push(['Dựng lại lều',fixTent]);if(st.graf.length)acts.push(['Lau vết sơn',cleanTent]);acts.push(['Xây dựng',()=>setBuild(true)],['Đi tới',go,'alt']);showPop(cx,cy,'Lều của bạn',acts);return}
   const act=t=>()=>goAct({t,c:o,x:w[0],z:w[1]});
-  showPop(cx,cy,'Lều của '+o.n+(st.shield?' · có totem bảo vệ':''),[[down?'Lều đang sập':'Đập lều',down?()=>toast('Lều này vừa bị đập rồi!'):act('smash')],['Vẽ bậy',act('graf')],['Đi tới',go,'alt']])}
+  showPop(cx,cy,'Lều của '+o.n+(st.shield?' · có totem bảo vệ':''),[[down?'Lều đang sập':'Đập lều',down?()=>toast('Lều này vừa bị đập rồi!'):act('smash')],['Viết sơn',()=>openGraf(o,w)],['Đi tới',go,'alt']])}
 
 /* ================= tent music ================= */
 const NOTES=[440,392,329.63,293.66,261.63],ROWS=['La','Sol','Mi','Rê','Đô','Trống cao','Trống trầm'],INSTR={kal:'Kalimba',flu:'Sáo trúc',mar:'Mộc cầm'};
@@ -1196,7 +1217,7 @@ function wire(){
   $('bTent').addEventListener('click',()=>{if(!myDoc)return;const L=Object.keys(TENTS);myDoc.t=L[(L.indexOf(myDoc.t)+1)%L.length];campDirty=true;placeSig='';saveSoon();paintBuild();toast('Kiểu lều: '+TENTS[myDoc.t]);const P=PL[myDoc.p];if(P){const w=toW(P,0,TZ);sfxAt('pop',w[0],w[1])}});
   $('bQuit').addEventListener('click',()=>{if(!quitArm||Date.now()-quitArm>3000){quitArm=Date.now();paintBuild();setTimeout(paintBuild,3100)}else{quitArm=0;quitCamp()}});
   $('bDone').addEventListener('click',()=>setBuild(false));
-  $('bBan').addEventListener('click',dropBan);$('bMus').addEventListener('click',openMus);buildMus();
+  $('bBan').addEventListener('click',dropBan);$('bMus').addEventListener('click',openMus);buildMus();buildGd();
   document.addEventListener('pointerdown',e=>{if(e.target!==cv&&!$('pop').contains(e.target))hidePop()});
   $('gForm').addEventListener('submit',e=>{e.preventDefault();closeGate()})}
 

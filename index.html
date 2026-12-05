@@ -10,6 +10,7 @@
 <meta property="og:image" content="https://qaklunatic-cmd.github.io/Tribe-V/thumb.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6c8 12 16 18 16 30a16 16 0 0 1-32 0c0-8 6-12 8-20 4 6 6 8 8 8-2-6-2-12 0-18z' fill='%23ff8a3a'/%3E%3Cpath d='M32 30c4 6 8 9 8 15a8 8 0 0 1-16 0c0-4 4-7 8-15z' fill='%23ffe27a'/%3E%3Crect x='10' y='54' width='44' height='6' rx='3' fill='%237a4a2a'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="intro.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
@@ -34,6 +35,27 @@ button:focus-visible,input:focus-visible{outline:3px solid #1f6fd1;outline-offse
 </style>
 </head>
 <body>
+<style>
+.intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:#120d0a;cursor:pointer;transition:opacity 1.2s ease,visibility 0s linear 1.2s;animation:introSafe 0s linear 9s forwards}
+.intro.out{opacity:0;visibility:hidden}
+@keyframes introSafe{to{opacity:0;visibility:hidden}}
+.intro .ibg{position:absolute;inset:-60px;background:url(intro.jpg) center/cover;filter:blur(28px) brightness(.5)}
+.intro img{position:relative;width:100%;height:100%;object-fit:contain}
+.intro .ishade{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(transparent,rgba(10,6,4,.72))}
+.intro .itx{position:absolute;left:50%;bottom:clamp(36px,9vh,90px);transform:translateX(-50%);width:min(920px,88vw);margin:0;text-align:center;color:#fff;font:800 clamp(28px,5.4vw,58px)/1.12 "Baloo 2",system-ui,sans-serif;text-wrap:balance;text-shadow:0 3px 0 rgba(0,0,0,.5),0 0 28px rgba(0,0,0,.65);animation:itxIn .8s ease .3s both}
+@keyframes itxIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translateX(-50%)}}
+</style>
+<div class="intro" id="intro" role="img" aria-label="Màn mở đầu: Trong vòng 5p, tôi muốn mua lại toàn bộ Vô Da">
+ <div class="ibg"></div><img id="introImg" src="intro.jpg" alt=""><div class="ishade"></div>
+ <p class="itx">Trong vòng 5p, tôi muốn mua lại toàn bộ Vô Da</p>
+</div>
+<script>
+{const el=document.getElementById('intro'),img=document.getElementById('introImg');let t=null;
+ const hide=()=>{el.classList.add('out');setTimeout(()=>el.remove(),1400)};
+ const start=()=>{if(t===null)t=setTimeout(hide,2000)};
+ if(img.complete&&img.naturalWidth)start();else{img.addEventListener('load',start);img.addEventListener('error',()=>el.remove());setTimeout(start,3500)}
+ el.addEventListener('click',()=>{clearTimeout(t);t=0;hide()})}
+</script>
 <div class="wrap">
 <style>
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;margin-bottom:10px}
@@ -195,7 +217,7 @@ kbd{padding:0 6px;border:1px solid var(--line);border-radius:6px;font:600 14px/1
 <script>
 /* Firebase config: paste the project's firebaseConfig here */
 window.FB_CONFIG = {"apiKey": "AIzaSyBelPgVrHQmbLtR_xb7ztXE4vaO5wxbkcw", "authDomain": "tribe-v-8502d.firebaseapp.com", "databaseURL": "https://tribe-v-8502d-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "tribe-v-8502d", "storageBucket": "tribe-v-8502d.firebasestorage.app", "messagingSenderId": "371594684187", "appId": "1:371594684187:web:fa87cd217f69c6a55e55be"};
-window.GAME_VERSION = "2";
+window.GAME_VERSION = "3";
 /* bridge: the game asks claude.use("user"|"db"|"room"); Firebase answers below */
 (()=>{let done;const ready=new Promise(r=>done=r);window.__fbDone=v=>done(v);setTimeout(()=>done(null),15000);
   window.claude={use:name=>ready.then(api=>api&&api[name]||null)}})();

@@ -168,9 +168,11 @@ h1{font-size:clamp(30px,5vw,46px)}
 .cs[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--dark)}
 .hw{min-height:44px;padding:0 13px;border:2px solid var(--dark);border-radius:12px;background:#fff;color:var(--dark);font-weight:700;font-size:14px;cursor:pointer}
 .hw[aria-pressed=true]{background:#ffd35a;box-shadow:0 3px 0 var(--dark)}
-.enter{width:100%;height:52px;margin-top:16px;font-size:22px}
+.enter{width:100%;height:52px;font-size:22px}
+.gfoot{position:sticky;bottom:-16px;z-index:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin:16px -18px -16px;padding:12px 18px 14px;background:var(--paper);border-top:2px solid #eadcc0}
+.gfoot .tb{height:52px}.gfoot .gnote{grid-column:1/-1;margin:0}
 .gnote{margin:10px 0 0;font-size:13px;color:#5a4a3a}
-@media(max-width:640px){.gate{align-items:flex-start;padding:8px;background:rgba(28,18,10,.35)}.gbox{width:100%;padding:12px 14px}.gbox h2{font-size:24px}.gbox .l{margin:9px 0 5px}.hw{padding:0 8px;font-size:13px}.opts{gap:6px}.enter{margin-top:12px}}
+@media(max-width:640px){.gate{align-items:flex-start;padding:8px;background:rgba(28,18,10,.35)}.gbox{width:100%;padding:12px 14px}.gbox h2{font-size:24px}.gbox .l{margin:9px 0 5px}.hw{padding:0 8px;font-size:13px}.opts{gap:6px}.gfoot{margin:12px -14px -12px;padding:10px 14px 12px;bottom:-12px}}
 </style>
  <div class="gate" id="gate">
   <form class="gbox" id="gForm" autocomplete="off">
@@ -178,11 +180,15 @@ h1{font-size:clamp(30px,5vw,46px)}
    <p class="gsub">Cả làng sẽ thấy bạn với tên và trang phục này.</p>
    <label class="l" for="gName">Tên của bạn</label>
    <input type="text" id="gName" maxlength="16" spellcheck="false">
-   <span class="l" id="lCloak">Áo choàng</span><div class="opts" id="gCloak" role="group" aria-labelledby="lCloak"></div>
-   <span class="l" id="lHat">Đồ đội đầu</span><div class="opts" id="gHat" role="group" aria-labelledby="lHat"></div>
+   <span class="l" id="lGen">Giới tính</span><div class="opts" id="gGen" role="group" aria-labelledby="lGen"></div>
+   <span class="l" id="lHair">Kiểu tóc</span><div class="opts" id="gHair" role="group" aria-labelledby="lHair"></div>
+   <span class="l" id="lHairC">Màu tóc</span><div class="opts" id="gHairC" role="group" aria-labelledby="lHairC"></div>
    <span class="l" id="lSkin">Màu da</span><div class="opts" id="gSkin" role="group" aria-labelledby="lSkin"></div>
-   <button class="tb go enter" id="gGo" type="submit">Vào làng</button>
-   <p class="gnote" id="gNote">Đang kết nối với làng…</p>
+   <span class="l" id="lOut">Trang phục</span><div class="opts" id="gOut" role="group" aria-labelledby="lOut"></div>
+   <span class="l" id="lCloak">Màu trang phục</span><div class="opts" id="gCloak" role="group" aria-labelledby="lCloak"></div>
+   <span class="l" id="lHat">Đồ đội đầu</span><div class="opts" id="gHat" role="group" aria-labelledby="lHat"></div>
+   <span class="l" id="lAcc">Phụ kiện (chọn được nhiều)</span><div class="opts" id="gAcc" role="group" aria-labelledby="lAcc"></div>
+   <div class="gfoot"><button class="tb" id="gRnd" type="button">Ngẫu nhiên</button><button class="tb go enter" id="gGo" type="submit">Vào làng</button><p class="gnote" id="gNote">Đang kết nối với làng…</p></div>
   </form>
  </div>
 </div>
@@ -217,7 +223,7 @@ kbd{padding:0 6px;border:1px solid var(--line);border-radius:6px;font:600 14px/1
 <script>
 /* Firebase config: paste the project's firebaseConfig here */
 window.FB_CONFIG = {"apiKey": "AIzaSyBelPgVrHQmbLtR_xb7ztXE4vaO5wxbkcw", "authDomain": "tribe-v-8502d.firebaseapp.com", "databaseURL": "https://tribe-v-8502d-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "tribe-v-8502d", "storageBucket": "tribe-v-8502d.firebasestorage.app", "messagingSenderId": "371594684187", "appId": "1:371594684187:web:fa87cd217f69c6a55e55be"};
-window.GAME_VERSION = "5";
+window.GAME_VERSION = "6";
 /* bridge: the game asks claude.use("user"|"db"|"room"); Firebase answers below */
 (()=>{let done;const ready=new Promise(r=>done=r);window.__fbDone=v=>done(v);setTimeout(()=>done(null),15000);
   window.claude={use:name=>ready.then(api=>api&&api[name]||null)}})();
@@ -252,7 +258,12 @@ const YAW=Math.PI/4,PITCH=48*Math.PI/180,FOV=35*Math.PI/180,SIN=Math.sin(YAW),CO
 const MAPR=28,SPEED=5.2,BODY=.35;
 const CLOAKS=[['#d9483b','Đỏ'],['#e8761c','Cam'],['#e9b824','Vàng'],['#4f9a3a','Xanh lá'],['#1f8a8a','Xanh ngọc'],['#3e6fd1','Xanh dương'],['#8b5bc9','Tím'],['#d65a9a','Hồng']];
 const SKINS=[['#f6d2b0','Da sáng'],['#e7b48a','Da trung bình'],['#c68b5e','Da ngăm'],['#8d5a3b','Da nâu']];
-const HATS={feather:'Lông vũ',horns:'Mũ sừng',leaves:'Vòng lá',bear:'Mũ gấu'};
+const HATS={none:'Không đội',feather:'Lông vũ',horns:'Mũ sừng',leaves:'Vòng lá',bear:'Mũ gấu',fox:'Mũ cáo',crown:'Vương miện xương',band:'Khăn quấn'};
+const GENDERS={m:'Nam',f:'Nữ'},HAIRS={short:'Tóc ngắn',long:'Tóc dài',braids:'Tóc bím',bun:'Búi tóc',mohawk:'Tóc mào'};
+const HAIRC=[['#2e2018','Tóc đen'],['#5a3a22','Tóc nâu'],['#b5651d','Tóc nâu đỏ'],['#e8c872','Tóc vàng'],['#e8e2d8','Tóc bạc'],['#3f5fb0','Tóc xanh lam']];
+const OUTFITS={tunic:'Áo bộ lạc',fur:'Áo lông thú',leaf:'Đồ lá',bone:'Giáp xương',robe:'Áo pháp sư'};
+const ACCS={neck:'Vòng cổ',paint:'Vẽ mặt',ear:'Hoa tai lông',cape:'Áo choàng lưng',bag:'Túi đeo',spear:'Giáo',bird:'Chim trên vai'};
+function normLook(p){return {c:HEX.test(p.c||'')?p.c:'#9a8a7a',h:HATS[p.h]?p.h:'feather',s:HEX.test(p.s||'')?p.s:SKINS[0][0],g:GENDERS[p.g]?p.g:'m',hr:HAIRS[p.hr]?p.hr:'braids',hc:HEX.test(p.hc||'')?p.hc:'#2e2018',o:OUTFITS[p.o]?p.o:'tunic',ac:typeof p.ac==='string'?[...new Set(p.ac.split(',').filter(k=>ACCS[k]))].slice(0,7):['neck','paint']}}
 const EMO={wave:2.6,dance:7,sit:1e9,bench:1e9};
 const NAMES=['Mây Nhỏ','Gió Lang','Sói Bạc','Hạt Dẻ','Cáo Lửa','Đá Xám','Sương Mai','Lá Thông','Cỏ May','Sao Hôm'];
 const TENTS={teepee:'Lều nhọn',hut:'Chòi tranh',yurt:'Lều vòm'};
@@ -515,42 +526,64 @@ function drawPlot(P,o){const M=P.M;
 function buildCamps(){FLAMES.length=0;COLD.length=0;ITEMPOS.length=0;for(const P of PL)drawPlot(P,OWN[P.k]);commit('camp');campDirty=false}
 
 /* ================= characters ================= */
-function hat(u,h){
+function shade(h,k){const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0');return '#'+f(n>>16)+f(n>>8&255)+f(n&255)}
+function hat(u,h,c){
   if(h==='feather'){part(u,G.cyl,0,1.12,-.02,.4,.075,.4,'#c8453a');
     for(const [sd,len,tip] of [[-1,.22,'#3a2a1c'],[0,.3,'#c8453a'],[1,.22,'#3a2a1c']]){const m=mul(u,mul(T(sd*.12,1.22,-.33),mul(Rz(-sd*.35),Rx(-.35))));part(m,G.sl,0,len,0,.065,len,.025,'#fffaf0');part(m,G.sl,0,len*2-.03,0,.055,.08,.03,tip)}}
   else if(h==='horns'){part(u,G.dome,0,1.13,-.02,.415,.36,.415,'#7a5236');part(u,G.cyl,0,1.1,-.02,.425,.07,.425,'#5a3a22');
     for(const sd of [-1,1]){const m=mul(u,mul(T(sd*.34,1.3,-.02),Rz(-sd*1)));part(m,G.cyl,0,0,0,.08,.22,.08,'#efe3c6');part(mul(m,mul(T(0,.2,0),Rz(sd*.9))),G.kl,0,0,0,.075,.26,.075,'#efe3c6')}}
   else if(h==='leaves'){fan(u,9,0,m=>part(m,G.sl,0,1.2,.35,.1,.04,.17,'#4f9a3a',-.4));fan(u,9,.35,m=>part(m,G.sl,0,1.23,.33,.08,.035,.13,'#7cc84a',-.45));part(u,G.sl,.2,1.3,.27,.075,.075,.075,'#f48fb1');part(u,G.sl,.21,1.31,.33,.03,.03,.03,'#ffd35a')}
-  else if(h==='bear'){part(u,G.sph,0,1.1,-.16,.44,.42,.43,'#7a5236');for(const sd of [-1,1]){part(u,G.sl,sd*.3,1.47,-.14,.13,.13,.08,'#7a5236');part(u,G.sl,sd*.3,1.47,-.08,.08,.08,.04,'#e8b48a');part(u,G.sl,sd*.13,1.42,.13,.035,.035,.03,'#222222')}part(u,G.sl,0,1.36,.21,.09,.07,.07,'#a87a52');part(u,G.sl,0,1.39,.27,.035,.025,.03,'#222222')}
+  else if(h==='bear'||h==='fox'){const f=h==='fox',hc=f?'#e07b39':'#7a5236',ic=f?'#fff2e6':'#e8b48a';part(u,G.sph,0,1.1,-.16,.44,.42,.43,hc);
+    for(const sd of [-1,1]){if(f){part(u,G.kl,sd*.25,1.4,-.12,.12,.26,.07,hc,0,sd*-.35);part(u,G.kl,sd*.25,1.42,-.085,.07,.17,.03,ic,0,sd*-.35)}else{part(u,G.sl,sd*.3,1.47,-.14,.13,.13,.08,hc);part(u,G.sl,sd*.3,1.47,-.08,.08,.08,.04,ic)}part(u,G.sl,sd*.13,1.42,.13,.035,.035,.03,'#222222')}
+    part(u,G.sl,0,1.36,.21,.09,.07,.07,f?ic:'#a87a52');part(u,G.sl,0,1.39,.27,.035,.025,.03,'#222222')}
+  else if(h==='crown'){part(u,G.cyl,0,1.15,-.02,.405,.08,.405,'#efe3c6');fan(u,9,0,m=>part(m,G.kl,0,1.2,.385,.045,.2,.045,'#efe3c6',.15));part(u,G.sl,0,1.19,.41,.055,.055,.03,'#6fe0ee')}
+  else if(h==='band'){part(u,G.cyl,0,1.12,-.02,.405,.1,.405,c);part(u,G.sl,0,1.17,-.42,.07,.06,.05,c);part(u,G.box,.06,1.05,-.45,.05,.2,.02,c,-.3,.3);part(u,G.box,-.06,1.03,-.45,.05,.22,.02,c,-.3,-.3)}
   else if(h==='chief'){part(u,G.cyl,0,1.12,-.02,.4,.08,.4,'#c8453a');for(let k=0;k<9;k++){const m=mul(u,mul(T(0,1.14,-.24),mul(Rz(-1.25+k*.3125),Rx(-.25))));part(m,G.sl,0,.36,0,.065,.3,.025,'#fffaf0');part(m,G.sl,0,.62,0,.055,.07,.03,k%2?'#c8453a':'#3a2a1c')}}}
 function folk(x,z,a,L,tm,o){
   const sc=o.sc||1.3,e=o.e,et=o.et||0,mv=o.mv&&!reduce,ph=mv?tm*(o.fs||11):0,sw=mv?Math.sin(ph):0;
-  const sit=e==='sit'||e==='perch'||e==='drum'||e==='bench';
+  const sit=e==='sit'||e==='perch'||e==='drum'||e==='bench',fem=L.g==='f',ac=L.ac||['neck','paint'],has=k=>ac.includes(k),out=L.o||'tunic',hc=L.hc||'#2e2018',hr=L.hr||'braids';
   let y=sit?(e==='bench'?.38:(o.seat||0)):(mv?Math.abs(Math.sin(ph))*.05:0),turn=0;
   if(e==='dance'&&!reduce){y+=Math.abs(Math.sin(et*6.5))*.16;turn=Math.sin(et*3.2)*.7}
-  const b=mul(mul(T(x,y,z),Ry(a+turn)),S(sc,sc,sc)),u=sit?mul(b,T(0,-.16,0)):b,leg='#6b4a32',boot='#4a3020';
+  const b=mul(mul(T(x,y,z),Ry(a+turn)),S(sc,sc,sc)),u=sit?mul(b,T(0,-.16,0)):b,leg=out==='leaf'?L.s:out==='robe'?shade(L.c,.7):'#6b4a32',boot='#4a3020',bw=fem?.25:.27,sh=fem?.29:.31,slv=out==='leaf'?L.s:L.c;
   if(e==='sit')for(const sd of [-1,1]){part(b,G.sl,sd*.13,.1,.2,.1,.09,.22,leg);part(b,G.sl,sd*.13,.13,.43,.09,.1,.07,boot)}
   else if(sit)for(const sd of [-1,1]){part(b,G.sl,sd*.13,.16,.16,.1,.09,.17,leg);part(b,G.sl,sd*.13,-.08,.3,.09,.2,.09,leg);part(b,G.sl,sd*.13,-.28,.36,.1,.05,.13,boot)}
   else for(const sd of [-1,1]){const k=sd*sw*.12;part(b,G.sl,sd*.12,.17,k,.1,.17,.1,leg);part(b,G.sl,sd*.12,.05,k+.03,.11,.06,.14,boot)}
-  part(u,G.sm,0,.5,0,.27,.3,.23,L.c);part(u,G.sm,0,.3,0,.29,.14,.26,L.c);part(u,G.cyl,0,.3,0,.3,.05,.27,'#6a4428');
-  fan(u,12,0,m=>part(m,G.sl,0,.18,.25,.045,.07,.04,'#f1dfb5'));
-  for(let k=-3;k<=3;k++){const an=k*.32;part(u,G.sl,Math.sin(an)*.19,.77-Math.abs(k)*.02,Math.cos(an)*.16,.035,.035,.035,k%2?'#d9483b':'#f4efe6')}
-  part(u,G.kl,0,.7,.2,.03,-.09,.02,'#f6f0dc');
-  const arm=(sd,ux,uy,uz,hx_,hy,hz,rz)=>{part(u,G.sl,sd*ux,uy,uz,.08,.15,.08,L.c,0,rz||0);part(u,G.sl,sd*hx_,hy,hz,.06,.06,.06,L.s)};
-  if(e==='wave'){arm(-1,.3,.55,0,.32,.42,0);const w=reduce?0:Math.sin(et*12)*.08;arm(1,.33,.8,.02,.42+w,1.02,.06,-.6)}
+  part(u,G.sm,0,.5,0,bw,.3,.23,L.c);
+  if(out==='robe'){part(u,G.sm,0,.28,0,.31,.27,.28,L.c);fan(u,14,0,m=>part(m,G.sl,0,.09,.27,.05,.05,.03,'#f1dfb5'));part(u,G.cyl,0,.42,0,bw+.03,.05,.25,'#e9b824');for(let k=0;k<4;k++)part(u,G.sl,0,.66-k*.12,.225+k*.012,.03,.03,.02,'#e9b824')}
+  else if(out==='leaf'){part(u,G.cyl,0,.32,0,.28,.05,.25,'#7a4a2a');fan(u,11,0,m=>part(m,G.sl,0,.2,.24,.07,.16,.035,'#4f9a3a',.25));fan(u,11,.28,m=>part(m,G.sl,0,.19,.22,.06,.13,.03,'#7cc84a',.3));for(const sd of [-1,1])part(u,G.sl,sd*.26,.72,0,.1,.04,.14,'#4f9a3a',0,sd*-.5)}
+  else{part(u,G.sm,0,.3,0,fem?.31:.29,fem?.17:.14,fem?.28:.26,L.c);part(u,G.cyl,0,.3,0,.3,.05,.27,'#6a4428');
+    if(out==='fur'){fan(u,12,0,m=>part(m,G.sl,0,.19,.26,.075,.065,.065,'#efe6d8'));fan(u,10,0,m=>part(m,G.sl,0,.77,.15,.09,.07,.09,'#efe6d8'))}
+    else fan(u,12,0,m=>part(m,G.sl,0,.18,.25,.045,.07,.04,'#f1dfb5'));
+    if(out==='bone'){part(u,G.box,0,.56,.215,.26,.2,.04,'#efe3c6');for(const yy of [.5,.58])part(u,G.box,0,yy,.24,.22,.02,.02,'#b9a98a');for(const sd of [-1,1])part(u,G.dome,sd*.28,.68,0,.14,.1,.14,'#efe3c6',0,sd*-.5)}}
+  if(has('neck')){for(let k=-3;k<=3;k++){const an=k*.32;part(u,G.sl,Math.sin(an)*.19,.77-Math.abs(k)*.02,Math.cos(an)*.16,.035,.035,.035,k%2?'#d9483b':'#f4efe6')}part(u,G.kl,0,.7,.2,.03,-.09,.02,'#f6f0dc')}
+  if(has('cape')){SWAY=.25;part(u,G.box,0,.42,-.26,.46,.66,.04,shade(L.c,.62),-.12);SWAY=0;for(const sd of [-1,1])part(u,G.sl,sd*.15,.74,-.14,.045,.045,.045,'#e9b824')}
+  if(has('bag')){part(u,G.box,0,.55,.238,.05,.56,.02,'#7a4a2a',0,.75);part(u,G.box,0,.55,-.238,.05,.56,.02,'#7a4a2a',0,-.75);part(u,G.box,-.3,.3,.04,.12,.2,.22,'#8a5a36');part(u,G.box,-.31,.38,.04,.13,.06,.23,'#6a4428')}
+  if(has('spear')){const m=mul(u,mul(T(0,.62,-.29),Rz(.5)));part(m,G.cyl,0,-.85,0,.025,1.7,.025,'#8a5a36');part(m,G.kl,0,.85,0,.06,.24,.03,'#9aa3ad');part(m,G.cyl,0,.8,0,.036,.06,.036,'#c8453a')}
+  const arm=(sd,ux,uy,uz,hx_,hy,hz,rz)=>{part(u,G.sl,sd*ux,uy,uz,out==='robe'?.1:.08,.15,out==='robe'?.1:.08,slv,0,rz||0);part(u,G.sl,sd*hx_,hy,hz,.06,.06,.06,L.s)};
+  if(e==='wave'){arm(-1,sh-.01,.55,0,.32,.42,0);const w=reduce?0:Math.sin(et*12)*.08;arm(1,.33,.8,.02,.42+w,1.02,.06,-.6)}
   else if(e==='dance'){for(const sd of [-1,1]){const q=reduce?0:Math.sin(et*6.5+sd)*.08;arm(sd,.33,.78+q,0,.42,1+q,.02,-sd*.6)}}
   else if(e==='drum'){const h=o.hit||[9,9];for(const sd of [-1,1]){const t=h[sd<0?0:1],lift=reduce?.5:1-Math.exp(-t*12);arm(sd,.25,.52,.14,.17,.38+.3*lift,.36)}}
   else if(sit){arm(-1,.28,.48,.1,.2,.32,.3);if(o.staff)arm(1,.3,.55,.05,.36,.52,.14);else arm(1,.28,.48,.1,.2,.32,.3)}
-  else for(const sd of [-1,1]){const k=sd*sw*.12;arm(sd,.3,.55,-k,.32,.42,-k)}
+  else for(const sd of [-1,1]){const k=sd*sw*.12;arm(sd,sh-.01,.55,-k,sh+.01,.42,-k)}
   part(u,G.sph,0,1.05,0,.38,.38,.38,L.s);
-  if(L.h!=='bear'){part(u,G.sph,0,1.1,-.06,.39,.37,.37,'#2e2018');for(const sd of [-1,1]){part(u,G.sl,sd*.3,.8,-.06,.07,.2,.07,'#2e2018');part(u,G.sl,sd*.3,.6,-.06,.05,.05,.05,'#d9483b')}}
-  for(const sd of [-1,1]){part(u,G.sl,sd*.13,1.06,.34,.045,.065,.03,'#222222');part(u,G.box,sd*.2,.97,.31,.1,.024,.04,'#f4efe6',0,0,sd*.57);part(u,G.box,sd*.19,.92,.305,.08,.022,.04,'#f4efe6',0,0,sd*.55)}
+  if(L.h!=='bear'&&L.h!=='fox'){
+    if(hr==='mohawk'&&L.h!=='horns'){for(const t of [.55,.2,-.15,-.5,-.85])part(u,G.kl,0,1.05+.36*Math.cos(t),.36*Math.sin(t),.075,.22,.075,hc,t);part(u,G.sm,0,1.32,-.1,.06,.12,.3,hc,.4)}
+    else{part(u,G.sph,0,1.1,-.06,.39,.37,.37,hc);
+      if(hr==='braids')for(const sd of [-1,1]){part(u,G.sl,sd*.3,.8,-.06,.07,.2,.07,hc);part(u,G.sl,sd*.3,.6,-.06,.05,.05,.05,'#d9483b')}
+      else if(hr==='long'){part(u,G.sm,0,.82,-.2,.34,.4,.17,hc);for(const sd of [-1,1])part(u,G.sl,sd*.31,.84,-.02,.08,.24,.08,hc)}
+      else if(hr==='bun'&&L.h!=='horns'){part(u,G.sph,0,1.38,-.2,.17,.16,.17,hc);part(u,G.sl,0,1.29,-.17,.11,.03,.11,'#d9483b')}}}
+  for(const sd of [-1,1]){part(u,G.sl,sd*.13,1.06,.34,.045,fem?.075:.065,.03,'#222222');
+    if(has('paint')){part(u,G.box,sd*.2,.97,.31,.1,.024,.04,'#f4efe6',0,0,sd*.57);part(u,G.box,sd*.19,.92,.305,.08,.022,.04,'#f4efe6',0,0,sd*.55)}
+    else if(fem)part(u,G.sl,sd*.22,.96,.3,.055,.035,.03,'#ff9db0');
+    if(has('ear')){part(u,G.sl,sd*.385,.9,0,.025,.025,.025,'#d9483b');part(u,G.sl,sd*.39,.78,0,.03,.1,.012,'#fffaf0');part(u,G.sl,sd*.39,.69,0,.025,.03,.013,'#3a2a1c')}}
   if(o.beard)part(u,G.sm,0,.84,.24,.21,.2,.12,'#f2efe8');
   if(o.staff){part(u,G.cyl,.4,-.25,.14,.035,1.95,.035,'#7a4a2a');part(u,G.kl,.4,1.72,.14,.08,.22,.08,'#b58cf0');part(u,G.kl,.4,1.72,.14,.08,-.12,.08,'#b58cf0')}
-  hat(u,L.h)}
+  if(has('bird')){const bob=reduce?0:Math.sin(tm*3+x)*.012;part(u,G.sl,.3,.87,-.02,.08,.07,.11,'#3fb6e8');part(u,G.sl,.3,.96+bob,.06,.06,.06,.06,'#3fb6e8');part(u,G.kl,.3,.955+bob,.115,.02,.07,.02,'#e9b824',Math.PI/2);part(u,G.box,.3,.84,-.15,.05,.02,.13,'#1f6fa0',-.4);part(u,G.sl,.365,.88,-.02,.02,.05,.08,'#1f6fa0');part(u,G.sl,.33,.975+bob,.09,.013,.013,.013,'#111111')}
+  hat(u,L.h,L.c)}
 
 /* ================= state ================= */
-const LOOK={n:'',c:CLOAKS[4][0],h:'feather',s:SKINS[0][0]};
+const LOOK={n:'',c:CLOAKS[4][0],h:'feather',s:SKINS[0][0],g:'m',hr:'short',hc:'#2e2018',o:'tunic',ac:['neck','paint']};
+const lookP=()=>({c:LOOK.c,h:LOOK.h,s:LOOK.s,g:LOOK.g,hr:LOOK.hr,hc:LOOK.hc,o:LOOK.o,ac:LOOK.ac.join(',')});
 const me={x:0,z:0,a:0,moving:false,tgt:null,best:0,stuck:0,e:null,eStart:0,bub:'',bubT:-99,mark:null,act:null};
 const cam={x:0,z:0},PS=new Map(),keys=new Set(),LBL=new Map();
 let zoom=24,zoomU=30,zoomSave=30,lastT=0,nowT=0,frameNo=0,joined=false,room=null,net='wait',netUp=false,downT=0,logsOn=false,emoI=0,msgI=Math.floor(Math.random()*1e6),myMs=[],lastSent=0,lastSig='',listSig='',gameFocus=false,pkI=0;
@@ -825,7 +858,7 @@ function buildTap(cx,cy){const c=cellAt(cx,cy);if(!c){toast('Chỉ đặt đồ 
   campDirty=true;saveSoon()}
 
 /* ================= co-op room ================= */
-function fullPresence(){return {n:LOOK.n,c:LOOK.c,h:LOOK.h,s:LOOK.s,x:r2(me.x),z:r2(me.z),a:r2(me.a),m:me.moving?1:0,e:me.e,ms:myMs}}
+function fullPresence(){return {n:LOOK.n,...lookP(),x:r2(me.x),z:r2(me.z),a:r2(me.a),m:me.moving?1:0,e:me.e,ms:myMs}}
 function sendMe(tm,force){if(!room||!joined)return;const sig=r2(me.x)+','+r2(me.z)+','+r2(me.a)+','+(me.moving?1:0);if(sig===lastSig||(!force&&tm-lastSent<.15))return;lastSig=sig;lastSent=tm;
   room.presence({x:r2(me.x),z:r2(me.z),a:r2(me.a),m:me.moving?1:0}).catch(()=>{})}
 function onPeers(ch){
@@ -834,7 +867,7 @@ function onPeers(ch){
     let q=PS.get(p.peer);const fresh=!q;let tx=pr.x,tz=pr.z;const d=Math.hypot(tx,tz);if(d>MAPR+1){tx*=MAPR/d;tz*=MAPR/d}
     if(!q){q={x:tx,z:tz,a:Number.isFinite(pr.a)?pr.a:0,mi:-1,eI:null,e:null,eT:0,bub:'',bubT:-99,mvV:false,pkI:null};PS.set(p.peer,q)}
     q.tx=tx;q.tz=tz;q.ta=Number.isFinite(pr.a)?wrapA(pr.a):q.a;q.mv=pr.m===1;
-    q.n=cleanName(pr.n)||'Người lạ';q.L={c:HEX.test(pr.c||'')?pr.c:'#9a8a7a',h:HATS[pr.h]?pr.h:'feather',s:HEX.test(pr.s||'')?pr.s:SKINS[0][0]};
+    q.n=cleanName(pr.n)||'Người lạ';q.L=normLook(pr);
     const e=pr.e&&typeof pr.e==='object'&&typeof pr.e.k==='string'&&EMO[pr.e.k]&&Number.isFinite(pr.e.i)?pr.e:null;
     if(!e){q.e=null;q.eI=null}else if(e.i!==q.eI){q.e=e.k;q.eI=e.i;q.eT=nowT}
     const pk=pr.pk&&typeof pr.pk==='object'&&typeof pr.pk.key==='string'&&Number.isFinite(pr.pk.i)?pr.pk:null;
@@ -921,11 +954,20 @@ function wire(){
   $('gForm').addEventListener('submit',e=>{e.preventDefault();closeGate()})}
 
 /* ================= join screen ================= */
+function sendLook(){if(room&&joined)room.presence(lookP()).catch(()=>{})}
+function saveLook(){for(const k of ['c','h','s','g','hr','hc','o'])store.set(k,LOOK[k]);store.set('ac',LOOK.ac.join(','))}
 function opt(box,cls,val,text,bg,key){const b=document.createElement('button');b.type='button';b.className=cls;b.dataset.v=val;b.setAttribute('aria-pressed','false');
   if(bg){b.style.background=bg;b.setAttribute('aria-label',text)}else b.textContent=text;
-  b.addEventListener('click',()=>{LOOK[key]=val;store.set(key,val);paintGate();if(room&&joined)room.presence({[key]:val}).catch(()=>{})});box.append(b)}
-function buildGate(){for(const [c,t] of CLOAKS)opt($('gCloak'),'cs',c,'Áo màu '+t,c,'c');for(const k in HATS)opt($('gHat'),'hw',k,HATS[k],null,'h');for(const [c,t] of SKINS)opt($('gSkin'),'cs',c,t,c,'s')}
-function paintGate(){for(const [id,key] of [['gCloak','c'],['gHat','h'],['gSkin','s']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v===LOOK[key]))}
+  b.addEventListener('click',()=>{if(key==='ac'){const S=new Set(LOOK.ac);S.has(val)?S.delete(val):S.add(val);LOOK.ac=[...S]}else{LOOK[key]=val;if(key==='g')LOOK.hr=val==='f'?'long':'short'}saveLook();paintGate();sendLook()});box.append(b)}
+function buildGate(){
+  for(const k in GENDERS)opt($('gGen'),'hw',k,GENDERS[k],null,'g');for(const k in HAIRS)opt($('gHair'),'hw',k,HAIRS[k],null,'hr');for(const [c,t] of HAIRC)opt($('gHairC'),'cs',c,t,c,'hc');
+  for(const [c,t] of SKINS)opt($('gSkin'),'cs',c,t,c,'s');for(const k in OUTFITS)opt($('gOut'),'hw',k,OUTFITS[k],null,'o');for(const [c,t] of CLOAKS)opt($('gCloak'),'cs',c,'Màu '+t,c,'c');
+  for(const k in HATS)opt($('gHat'),'hw',k,HATS[k],null,'h');for(const k in ACCS)opt($('gAcc'),'hw',k,ACCS[k],null,'ac');
+  $('gRnd').addEventListener('click',()=>{const pick=o=>{const k=Array.isArray(o)?o.map(x=>x[0]):Object.keys(o);return k[Math.random()*k.length|0]};
+    LOOK.g=pick(GENDERS);LOOK.hr=pick(HAIRS);LOOK.hc=pick(HAIRC);LOOK.s=pick(SKINS);LOOK.o=pick(OUTFITS);LOOK.c=pick(CLOAKS);LOOK.h=pick(HATS);
+    LOOK.ac=Object.keys(ACCS).filter(k=>Math.random()<(k==='neck'||k==='paint'?.7:.25));saveLook();paintGate();sendLook()})}
+function paintGate(){for(const [id,key] of [['gCloak','c'],['gHat','h'],['gSkin','s'],['gGen','g'],['gHair','hr'],['gHairC','hc'],['gOut','o']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v===LOOK[key]));
+  for(const b of $('gAcc').children)b.setAttribute('aria-pressed',String(LOOK.ac.includes(b.dataset.v)))}
 function openGate(){$('gTitle').textContent='Đổi đồ';$('gGo').textContent='Xong';$('gate').hidden=false;closeList();paintGate();if(matchMedia('(pointer:fine)').matches)$('gName').focus()}
 function closeGate(){
   LOOK.n=cleanName($('gName').value)||LOOK.n||NAMES[Math.random()*NAMES.length|0];$('gName').value=LOOK.n;store.set('n',LOOK.n);
@@ -933,7 +975,7 @@ function closeGate(){
   if(myDoc&&(myDoc.n!==LOOK.n||myDoc.c!==LOOK.c)){myDoc.n=LOOK.n;myDoc.c=LOOK.c;campDirty=true;saveSoon()}
   if(!joined){joined=true;if(uid)ONLINE.add(uid);for(const el of document.querySelectorAll('.tray [disabled]'))el.disabled=false;
     toast(myPlotK()!=null?'Chào mừng về làng! Lều của bạn vẫn đang chờ.':'Chọn một lều trống quanh lửa trại để làm lãnh địa của bạn.',5000);if(room)room.presence(fullPresence()).catch(()=>{})}
-  else if(room)room.presence({n:LOOK.n,c:LOOK.c,h:LOOK.h,s:LOOK.s}).catch(()=>{});
+  else if(room)room.presence({n:LOOK.n,...lookP()}).catch(()=>{});
   paintWho()}
 
 /* ================= boot ================= */
@@ -943,7 +985,7 @@ function frame(ts){const tm=ts/1000,dt=Math.min(.1,lastT?tm-lastT:0);
 function checkVersion(){if(!/^https?:/.test(location.protocol))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{v=v&&v.trim();if(v&&window.GAME_VERSION&&v!==window.GAME_VERSION&&!$('upd')){const b=document.createElement('button');b.id='upd';b.type='button';b.className='pb';b.textContent='Có bản mới, bấm để tải lại';b.style.cssText='position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;height:44px';b.addEventListener('click',()=>location.reload());$('view').append(b)}}).catch(()=>{})}
 function boot(){
   const n=cleanName(store.get('n')||''),c=store.get('c'),h=store.get('h'),s=store.get('s');
-  LOOK.n=n||NAMES[Math.random()*NAMES.length|0];if(c&&CLOAKS.some(x=>x[0]===c))LOOK.c=c;else LOOK.c=CLOAKS[Math.random()*CLOAKS.length|0][0];if(h&&HATS[h])LOOK.h=h;if(s&&SKINS.some(x=>x[0]===s))LOOK.s=s;
+  LOOK.n=n||NAMES[Math.random()*NAMES.length|0];if(c&&CLOAKS.some(x=>x[0]===c))LOOK.c=c;else LOOK.c=CLOAKS[Math.random()*CLOAKS.length|0][0];if(h&&HATS[h])LOOK.h=h;if(s&&SKINS.some(x=>x[0]===s))LOOK.s=s;{const v=normLook({g:store.get('g'),hr:store.get('hr')||'short',hc:store.get('hc'),o:store.get('o'),ac:store.get('ac')??'neck,paint'});LOOK.g=v.g;LOOK.hr=v.hr;LOOK.hc=v.hc;LOOK.o=v.o;LOOK.ac=v.ac}
   $('gName').value=LOOK.n;buildGate();paintGate();buildPal();setSnd(sndOn);
   const sa=[0,60,120,180,240][Math.random()*5|0]*Math.PI/180+(Math.random()-.5)*.35;me.x=Math.cos(sa)*5.1;me.z=Math.sin(sa)*5.1;me.a=Math.atan2(SIN,COS);cam.x=me.x;cam.z=me.z;
   if(cv.clientWidth<520)zoomU=25;wire();paintWho();

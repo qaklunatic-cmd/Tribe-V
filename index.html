@@ -201,12 +201,30 @@ h1{font-size:clamp(30px,5vw,46px)}
 .gfoot{position:sticky;bottom:-16px;z-index:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin:16px -18px -16px;padding:12px 18px 14px;background:var(--paper);border-top:2px solid #eadcc0}
 .gfoot .tb{height:52px}.gfoot .gnote{grid-column:1/-1;margin:0}
 .gnote{margin:10px 0 0;font-size:13px;color:#5a4a3a}
+.acct{margin:12px 0 2px;padding:10px 12px;border:2px dashed #cdb98f;border-radius:12px;background:#fff6e3;font-size:14px}
+.acct[hidden],.acf[hidden]{display:none}
+.acct p{margin:0 0 8px}
+.acb{display:flex;flex-wrap:wrap;gap:6px}
+.acf{margin-top:8px}
+.acf input{margin:0 0 6px}
+.acct .acmsg{margin:6px 0 0;font-size:13px;color:#8a3a1c}
+.acct .acmsg:empty{display:none}
 @media(max-width:640px){.gate{align-items:flex-start;padding:8px;background:rgba(28,18,10,.35)}.gbox{width:100%;padding:12px 14px}.gbox h2{font-size:24px}.gbox .l{margin:9px 0 5px}.hw{padding:0 8px;font-size:13px}.opts{gap:6px}.gfoot{margin:12px -14px -12px;padding:10px 14px 12px;bottom:-12px}}
 </style>
  <div class="gate" id="gate">
   <form class="gbox" id="gForm" autocomplete="off">
    <h2 id="gTitle">Chọn người của bộ tộc</h2>
    <p class="gsub">Cả làng sẽ thấy bạn với tên và trang phục này.</p>
+   <div class="acct" id="acct" hidden>
+    <p id="acT"></p>
+    <div class="acb" id="acB"></div>
+    <div class="acf" id="acF" hidden>
+     <label class="vh" for="acE">Email</label><input type="email" id="acE" placeholder="Email" autocomplete="email" spellcheck="false">
+     <label class="vh" for="acP">Mật khẩu</label><input type="password" id="acP" placeholder="Mật khẩu, ít nhất 6 ký tự" autocomplete="current-password">
+     <div class="acb"><button class="hw" type="button" id="acIn">Đăng nhập</button><button class="hw" type="button" id="acUp">Tạo tài khoản</button><button class="hw" type="button" id="acRs">Quên mật khẩu</button></div>
+    </div>
+    <p class="acmsg" id="acM" role="status"></p>
+   </div>
    <label class="l" for="gName">Tên của bạn</label>
    <input type="text" id="gName" maxlength="16" spellcheck="false">
    <span class="l" id="lGen">Giới tính</span><div class="opts" id="gGen" role="group" aria-labelledby="lGen"></div>
@@ -258,7 +276,7 @@ kbd{padding:0 6px;border:1px solid var(--line);border-radius:6px;font:600 14px/1
 <script>
 /* Firebase config: paste the project's firebaseConfig here */
 window.FB_CONFIG = {"apiKey": "AIzaSyBelPgVrHQmbLtR_xb7ztXE4vaO5wxbkcw", "authDomain": "tribe-v-8502d.firebaseapp.com", "databaseURL": "https://tribe-v-8502d-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "tribe-v-8502d", "storageBucket": "tribe-v-8502d.firebasestorage.app", "messagingSenderId": "371594684187", "appId": "1:371594684187:web:fa87cd217f69c6a55e55be"};
-window.GAME_VERSION = "7";
+window.GAME_VERSION = "8";
 /* bridge: the game asks claude.use("user"|"db"|"room"); Firebase answers below */
 (()=>{let done;const ready=new Promise(r=>done=r);window.__fbDone=v=>done(v);setTimeout(()=>done(null),15000);
   window.claude={use:name=>ready.then(api=>api&&api[name]||null)}})();
@@ -269,7 +287,7 @@ try{
   if(!C||!C.apiKey||!C.databaseURL)throw new Error('no config');
   const [{initializeApp},A,R]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`)]);
   const app=initializeApp(C),auth=A.getAuth(app),D=R.getDatabase(app);
-  const uid=await new Promise((res,rej)=>{const off=A.onAuthStateChanged(auth,u=>{if(u){off();res(u.uid)}});A.signInAnonymously(auth).catch(rej)});
+  const uid=await new Promise((res,rej)=>{const off=A.onAuthStateChanged(auth,u=>{off();if(u)res(u.uid);else A.signInAnonymously(auth).then(c=>res(c.user.uid),rej)})});
   const err=e=>({code:e&&/PERMISSION_DENIED/i.test(String(e.code||e.message||e))?'invalid_argument':'unavailable',message:String(e&&e.message||e)});
   const user={id:async()=>uid,can:async()=>true,isOwner:async()=>false,canEdit:async()=>false};
   const db={collection:p=>({onSnapshot:(next,fail)=>R.onValue(R.ref(D,p),s=>{const v=s.val()||{},docs=Object.keys(v).map(id=>({id,exists:true,data:()=>v[id]}));next({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}})},e=>fail&&fail(err(e)))}),
@@ -281,7 +299,15 @@ try{
   const room={presence:async patch=>{const up={};for(const k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k];up[k]=patch[k]}if(conn)await R.update(meRef,up)},
     onPeers:fn=>{peerL.push(fn);setTimeout(()=>fn({peers,joined:[],left:[],updated:[]}),0);return()=>{}},
     onConnection:fn=>{conL.push(fn);setTimeout(()=>fn(conn),0);return()=>{}},peers:()=>peers,connected:()=>conn};
-  window.__fbDone({user,db,room});
+  const acct={info:()=>{const u=auth.currentUser;return u?{anon:u.isAnonymous,email:u.email||''}:null},
+    google:async()=>{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const u=auth.currentUser;
+      if(u&&u.isAnonymous){try{await A.linkWithPopup(u,p);return 'linked'}catch(e){if(e&&(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use')){const c=A.GoogleAuthProvider.credentialFromError(e);if(c)await A.signInWithCredential(auth,c);else await A.signInWithPopup(auth,p);return 'switched'}throw e}}
+      await A.signInWithPopup(auth,p);return 'switched'},
+    emailUp:async(em,pw)=>{const u=auth.currentUser;if(u&&u.isAnonymous){await A.linkWithCredential(u,A.EmailAuthProvider.credential(em,pw));return 'linked'}await A.createUserWithEmailAndPassword(auth,em,pw);return 'switched'},
+    emailIn:async(em,pw)=>{await A.signInWithEmailAndPassword(auth,em,pw);return 'switched'},
+    reset:async em=>{await A.sendPasswordResetEmail(auth,em)},
+    out:async()=>{await A.signOut(auth)}};
+  window.__fbDone({user,db,room,acct});
 }catch(e){console.warn('Firebase chưa sẵn sàng:',e);window.__fbDone(null)}
 </script>
 <script>
@@ -856,7 +882,7 @@ function goAct(a){const d=Math.hypot(a.x-me.x,a.z-me.z);if(d<3.2){doAct(a);retur
 function validCamp(id,d){if(!d||typeof d!=='object')return null;const p=Number.isInteger(d.p)&&d.p>=0&&d.p<NP?d.p:null,items=[];
   if(p!=null&&Array.isArray(d.items)){const seen=new Set();for(const it of d.items.slice(0,MAXI)){if(!Array.isArray(it))continue;const [k,gx,gz,r]=it;
     if(typeof k!=='string'||!ITEM[k]||!Number.isInteger(gx)||!Number.isInteger(gz)||gx<0||gx>6||gz<0||gz>6||BLOCKED(gx,gz)||seen.has(gx+':'+gz))continue;seen.add(gx+':'+gz);items.push([k,gx,gz,Number.isInteger(r)?((r%4)+4)%4:0])}}
-  return {id,p,n:cleanName(d.n)||'Người lạ',c:HEX.test(d.c||'')?d.c:'#9a8a7a',t:TENTS[d.t]?d.t:'teepee',at:Number.isFinite(d.at)?d.at:Date.now(),items,likes:Array.isArray(d.likes)?d.likes.filter(x=>typeof x==='string'&&x.length<200).slice(0,60):[],fx:Number.isFinite(d.fx)?d.fx:0,cl:Number.isFinite(d.cl)?d.cl:0,mu:validMu(d.mu)}}
+  return {id,p,n:cleanName(d.n)||'Người lạ',c:HEX.test(d.c||'')?d.c:'#9a8a7a',t:TENTS[d.t]?d.t:'teepee',at:Number.isFinite(d.at)?d.at:Date.now(),items,likes:Array.isArray(d.likes)?d.likes.filter(x=>typeof x==='string'&&x.length<200).slice(0,60):[],fx:Number.isFinite(d.fx)?d.fx:0,cl:Number.isFinite(d.cl)?d.cl:0,mu:validMu(d.mu),lk:d.lk&&typeof d.lk==='object'?d.lk:null,pos:Array.isArray(d.pos)&&d.pos.length===2&&d.pos.every(Number.isFinite)?d.pos:null}}
 function recompute(){OWN=new Array(NP).fill(null);for(const c of CAMPS.values()){if(c.p==null)continue;const o=OWN[c.p];if(!o||c.at<o.at||(c.at===o.at&&c.id<o.id))OWN[c.p]=c}campDirty=true;placeSig=''}
 function myPlotK(){if(!uid)return null;for(let k=0;k<NP;k++)if(OWN[k]&&OWN[k].id===uid)return k;return null}
 function likesOf(id){let n=0;for(const c of CAMPS.values())if(c.id!==id&&c.likes.includes(id))n++;return n}
@@ -864,6 +890,7 @@ const iLike=id=>!!myDoc&&myDoc.likes.includes(id);
 const canWrite=()=>!!db&&!!uid&&canW!==false&&dbState==='ok';
 function onCamps(s){const M=new Map();for(const d of s.docs){if(!d.exists)continue;const v=validCamp(d.id,d.data());if(v)M.set(d.id,v)}CAMPS=M;
   if(uid){if(myDoc&&(dirty||writing))CAMPS.set(uid,myDoc);else myDoc=CAMPS.get(uid)||null}
+  syncAccount();
   recompute();
   if(myDoc&&myDoc.p!=null&&OWN[myDoc.p]&&OWN[myDoc.p].id!==uid){myDoc.p=null;myDoc.items=[];CAMPS.set(uid,myDoc);recompute();if(build)setBuild(false);toast('Lều đó vừa có người nhận trước bạn, chọn lều khác nhé.',4500);saveSoon()}
   if(build&&myPlotK()==null)setBuild(false);
@@ -872,12 +899,12 @@ function onCamps(s){const M=new Map();for(const d of s.docs){if(!d.exists)contin
 function startCamps(){dbState='load';placeSig='';const t=setTimeout(()=>{if(dbState==='load')toast('Đang tải các lãnh địa, mạng hơi chậm…',4000)},10000);
   try{db.collection('camps').onSnapshot(s=>{clearTimeout(t);dbState='ok';onCamps(s)},()=>{clearTimeout(t);dbState='fail';placeSig='';toast('Mất kết nối với dữ liệu làng. Tải lại trang để thử lại.',5200)})}catch(e){clearTimeout(t);dbState='fail'}}
 function saveSoon(){if(!canWrite()||!myDoc)return;dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,450)}
-function flush(){if(writing||!dirty||!myDoc||!canWrite())return;writing=true;dirty=false;const d=myDoc,body={p:d.p,n:d.n,c:d.c,t:d.t,at:d.at,items:d.items.map(i=>i.slice()),likes:d.likes.slice(),fx:d.fx||0,cl:d.cl||0,mu:d.mu?JSON.parse(JSON.stringify(d.mu)):null};
+function flush(){if(writing||!dirty||!myDoc||!canWrite())return;writing=true;dirty=false;const d=myDoc,body={p:d.p,n:d.n,c:d.c,t:d.t,at:d.at,items:d.items.map(i=>i.slice()),likes:d.likes.slice(),fx:d.fx||0,cl:d.cl||0,mu:d.mu?JSON.parse(JSON.stringify(d.mu)):null,lk:d.lk||null,pos:d.pos||null};
   db.doc('camps/'+uid).set(body).then(()=>{writing=false;if(dirty)flush()},e=>{writing=false;const c=e&&e.code;
     if(c==='invalid_argument'||c==='revoked'){canW=false;placeSig='';toast('Chưa lưu được lều. Thử tải lại trang nhé.',5000)}
     else if(c==='quota_exceeded')toast('Kho dữ liệu của làng đã đầy, chưa lưu được.',5200);
     else{dirty=true;setTimeout(flush,1500+Math.random()*1000)}})}
-function ensureDoc(){if(!myDoc){myDoc={id:uid,p:null,n:LOOK.n,c:LOOK.c,t:'teepee',at:Date.now(),items:[],likes:[],fx:0,cl:0,mu:null};CAMPS.set(uid,myDoc)}return myDoc}
+function ensureDoc(){if(!myDoc){myDoc={id:uid,p:null,n:LOOK.n,c:LOOK.c,t:'teepee',at:Date.now(),items:[],likes:[],fx:0,cl:0,mu:null,lk:lookP(),pos:null};CAMPS.set(uid,myDoc)}return myDoc}
 function claim(P){if(!canWrite()){toast(!db?'Chưa kết nối được kho dữ liệu của làng.':'Chưa lưu được lều. Thử tải lại trang nhé.',4200);return}
   if(myPlotK()!=null){toast('Bạn đã có lều rồi.');return}if(OWN[P.k]){toast('Lều này đã có người.');return}
   const d=ensureDoc();d.p=P.k;d.at=Date.now();d.items=[];d.t='teepee';d.n=LOOK.n;d.c=LOOK.c;recompute();saveSoon();const w=toW(P,0,TZ);sfxAt('chime',w[0],w[1]);
@@ -1046,6 +1073,32 @@ function paintMus(){if($('mus').hidden)return;const m=myMu(),r=resolveMu(m);for(
 let lastHead=-2;function musHead(){if($('mus').hidden||!build)return;const s=muStep;if(s===lastHead)return;lastHead=s;for(const b of $('musG').querySelectorAll('button'))b.classList.toggle('now',+b.dataset.s===s)}
 function openMus(){if(myPlotK()==null)return;initAudio();$('mus').hidden=false;paintMus()}
 
+/* ================= account: keep everything across devices ================= */
+let acct=null,lookSynced=false,outArm=0;
+const AERR={'auth/popup-closed-by-user':'','auth/cancelled-popup-request':'','auth/popup-blocked':'Trình duyệt chặn cửa sổ đăng nhập. Cho phép cửa sổ bật lên rồi thử lại.','auth/operation-not-allowed':'Chủ làng chưa bật cách đăng nhập này trong Firebase.','auth/unauthorized-domain':'Chủ làng chưa thêm tên miền của game vào Firebase.','auth/email-already-in-use':'Email này đã có tài khoản, hãy bấm Đăng nhập.','auth/credential-already-in-use':'Tài khoản này đã được dùng ở máy khác, hãy bấm Đăng nhập.','auth/invalid-email':'Email chưa đúng.','auth/missing-password':'Hãy nhập mật khẩu.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.','auth/invalid-credential':'Sai email hoặc mật khẩu.','auth/wrong-password':'Sai email hoặc mật khẩu.','auth/user-not-found':'Chưa có tài khoản với email này.','auth/too-many-requests':'Thử nhiều lần quá, đợi một lát nhé.','auth/network-request-failed':'Mất mạng, thử lại nhé.'};
+const inApp=/FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|Messenger|TikTok/i.test(navigator.userAgent);
+function acMsg(t){$('acM').textContent=t||''}
+async function acRun(fn){acMsg('Đang xử lý…');try{const r=await fn();
+    if(r==='switched'){acMsg('Đang chuyển sang tài khoản của bạn…');setTimeout(()=>location.reload(),400);return}
+    if(r==='sent'){acMsg('Đã gửi thư đặt lại mật khẩu, kiểm tra hộp thư nhé.');return}
+    acMsg('');toast('Đã lưu vào tài khoản! Lều và nhân vật giờ được giữ trên mọi máy.',5000);paintAcct();if(canWrite()){const d=ensureDoc();d.n=LOOK.n;d.c=LOOK.c;d.lk=lookP();saveSoon()}}
+  catch(e){const c=e&&e.code||'';acMsg(c in AERR?AERR[c]:'Chưa đăng nhập được ('+(c||'lỗi')+'). Thử lại nhé.')}}
+function paintAcct(){const box=$('acct');if(!acct){box.hidden=true;return}box.hidden=false;const i=acct.info(),B=$('acB');B.textContent='';$('acF').hidden=true;outArm=0;
+  const btn=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='hw';b.textContent=t;b.addEventListener('click',fn);B.append(b);return b};
+  if(!i||i.anon){$('acT').textContent='Bạn đang chơi kiểu khách: lều và nhân vật chỉ giữ trên trình duyệt này. Đăng nhập để giữ trên mọi máy.';
+    btn('Đăng nhập Google',()=>acRun(()=>acct.google()));btn('Dùng email',()=>{$('acF').hidden=false;$('acE').focus()});
+    if(inApp)acMsg('Bạn đang mở trong ứng dụng (Zalo, Messenger…). Muốn đăng nhập Google, hãy mở link bằng Chrome hoặc Safari, hoặc dùng email.')}
+  else{$('acT').textContent='Đã đăng nhập'+(i.email?': '+i.email:'')+'. Lều, nhân vật và vị trí được giữ trên mọi máy.';
+    const b=btn('Đăng xuất',()=>{if(!outArm||Date.now()-outArm>4000){outArm=Date.now();b.textContent='Bấm lần nữa để đăng xuất';acMsg('Đăng xuất xong, máy này sẽ chơi như một người khách mới.')}else acRun(async()=>{await acct.out();return 'switched'})})}}
+function buildAcct(){const go=k=>{const em=$('acE').value.trim(),pw=$('acP').value;acRun(()=>k==='in'?acct.emailIn(em,pw):acct.emailUp(em,pw))};
+  $('acIn').addEventListener('click',()=>go('in'));$('acUp').addEventListener('click',()=>go('up'));
+  $('acRs').addEventListener('click',()=>{const em=$('acE').value.trim();if(!em){acMsg('Nhập email trước đã.');return}acRun(async()=>{await acct.reset(em);return 'sent'})});
+  for(const id of ['acE','acP'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go('in')}})}
+function syncAccount(){if(lookSynced||!myDoc)return;lookSynced=true;
+  if(myDoc.lk){const v=normLook(myDoc.lk);for(const k of ['c','h','s','g','hr','hc','o','ac'])LOOK[k]=v[k];if(myDoc.n)LOOK.n=cleanName(myDoc.n)||LOOK.n;$('gName').value=LOOK.n;store.set('n',LOOK.n);saveLook();paintGate();if(room&&joined)room.presence({n:LOOK.n,...lookP()}).catch(()=>{})}
+  if(myDoc.pos&&!joined&&Math.hypot(myDoc.pos[0],myDoc.pos[1])<=MAPR){me.x=myDoc.pos[0];me.z=myDoc.pos[1];cam.x=me.x;cam.z=me.z}}
+function savePos(){if(!joined||!canWrite())return;const d=ensureDoc(),p=[r2(me.x),r2(me.z)];if(!d.pos||Math.hypot(p[0]-d.pos[0],p[1]-d.pos[1])>1){d.pos=p;saveSoon()}}
+
 /* ================= co-op room ================= */
 function fullPresence(){return {n:LOOK.n,...lookP(),x:r2(me.x),z:r2(me.z),a:r2(me.a),m:me.moving?1:0,e:me.e,ms:myMs}}
 function sendMe(tm,force){if(!room||!joined)return;const sig=r2(me.x)+','+r2(me.z)+','+r2(me.a)+','+(me.moving?1:0);if(sig===lastSig||(!force&&tm-lastSent<.15))return;lastSig=sig;lastSent=tm;
@@ -1079,6 +1132,7 @@ async function connect(){
   if(usr){try{const v=await usr.id();uid=typeof v==='string'&&v?v:null}catch(e){uid=null}try{canW=await usr.can('data.write')}catch(e){canW=null}try{isOwn=!!(await usr.isOwner())}catch(e){isOwn=false}}
   try{db=await Cl.use('db')}catch(e){db=null}
   if(db){startCamps();startPranks()}
+  try{acct=await Cl.use('acct')}catch(e){acct=null}paintAcct();
   let r=null;try{r=await Cl.use('room')}catch(e){r=null}
   if(!r){setNet('solo');return}
   room=r;setNet('wait');
@@ -1165,7 +1219,7 @@ function openGate(){$('gTitle').textContent='Đổi đồ';$('gGo').textContent=
 function closeGate(){
   LOOK.n=cleanName($('gName').value)||LOOK.n||NAMES[Math.random()*NAMES.length|0];$('gName').value=LOOK.n;store.set('n',LOOK.n);
   $('gate').hidden=true;initAudio();placeSig='';
-  if(myDoc&&(myDoc.n!==LOOK.n||myDoc.c!==LOOK.c)){myDoc.n=LOOK.n;myDoc.c=LOOK.c;campDirty=true;saveSoon()}
+  if(canWrite()){const d=ensureDoc(),lk=JSON.stringify(lookP());if(d.n!==LOOK.n||d.c!==LOOK.c||JSON.stringify(d.lk)!==lk){d.n=LOOK.n;d.c=LOOK.c;d.lk=lookP();campDirty=true;saveSoon()}}
   if(!joined){joined=true;if(uid)ONLINE.add(uid);for(const el of document.querySelectorAll('.tray [disabled]'))el.disabled=false;
     toast(myPlotK()!=null?'Chào mừng về làng! Lều của bạn vẫn đang chờ.':'Chọn một lều trống quanh lửa trại để làm lãnh địa của bạn.',5000);if(room)room.presence(fullPresence()).catch(()=>{})}
   else if(room)room.presence({n:LOOK.n,...lookP()}).catch(()=>{});
@@ -1184,7 +1238,7 @@ function boot(){
   if(cv.clientWidth<520)zoomU=25;wire();paintWho();
   try{initGL();buildDecor();commit('decor');requestAnimationFrame(frame)}
   catch(err){const m=document.createElement('div');m.className='err';m.textContent='Trình duyệt này chưa chạy được đồ họa 3D (WebGL2). Hãy thử Chrome, Edge, Firefox hoặc Safari bản mới.';$('view').append(m);console.error(err)}
-  connect();setInterval(checkVersion,120000)}
+  buildAcct();setInterval(savePos,20000);addEventListener('pagehide',()=>{savePos();flush()});connect();setInterval(checkVersion,120000)}
 boot();
 }
 </script>
